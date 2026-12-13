@@ -57,14 +57,15 @@ export const toRow = (m: TreeMember) => {
   const first = parts.shift() ?? m.name;
   return {
     first_name: first,
-    last_name: parts.length ? parts.pop() : null,
+    last_name: parts.length ? parts.pop() : '', // the live column does not allow null
     middle_name: parts.length ? parts.join(' ') : null,
     relationship: m.relationship || null,
     birth_date: m.birthDate || null,
     birth_location: m.birthPlace || null,
     death_date: m.deathDate || null,
     death_location: m.deathPlace || null,
-    is_living: !m.deathDate,
+    // Only ever set to false: editing someone who died on an unknown date must not mark them living.
+    ...(m.deathDate ? { is_living: false } : {}),
     notes: m.notes || null,
     source: m.source ?? 'user',
     confidence: Math.round((m.confidence ?? 1) * 100),

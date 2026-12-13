@@ -80,6 +80,28 @@ test('signed-in user lands on their family tools and sees their plan', async ({ 
   await expect(page.getByRole('link', { name: 'Upgrade' })).toBeVisible();
 });
 
+test('a GEDCOM tree file can be imported', async ({ page }) => {
+  current = 'gedcom';
+  await page.goto('/dashboard');
+  await page.getByLabel(/import a gedcom/i).setInputFiles({
+    name: 'tree.ged',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('0 HEAD\n0 @I1@ INDI\n1 NAME Ada /Test/\n0 @I2@ INDI\n1 NAME Ben /Test/\n0 @F1@ FAM\n1 HUSB @I2@\n1 CHIL @I1@\n0 TRLR'),
+  });
+  await expect(page.getByText('Found 2 people.')).toBeVisible();
+  const [req] = await Promise.all([
+    page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/rest/v1/family_members')),
+    page.getByRole('button', { name: 'Import', exact: true }).click(),
+  ]);
+  const rows = JSON.parse(req.postData() ?? '[]');
+  await page.route('**/rest/v1/family_members*', (route) => route.fulfill({ json: rows, headers: { 'access-control-allow-origin': '*' } }));
+  await page.reload();
+  await page.getByRole('heading', { name: 'Ada Test' }).locator('xpath=ancestor::div[contains(@class,"justify-between")][1]').getByRole('button').first().click();
+  await expect(page.getByText('Parents', { exact: true }).locator('..')).toContainText('Ben Test');
+  expect(rows).toHaveLength(2);
+  expect(rows[0].parent_ids).toEqual([rows[1].id]);
+});
+
 test('every dashboard feature opens without crashing', async ({ page }) => {
   test.setTimeout(10 * 60_000);
   current = 'dashboard';

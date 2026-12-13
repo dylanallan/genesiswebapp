@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '../../lib/supabase';
 import { FamilyTreeVisualizer } from '../FamilyTreeVisualizer';
+import { GedcomImport } from './GedcomImport';
 import { fromRow, toRow, type TreeMember } from '../../lib/family';
 import { EnterpriseROICalculator } from '../EnterpriseROICalculator';
 import EnterpriseMetricsPanel from '../EnterpriseMetricsPanel';
@@ -37,6 +38,8 @@ export function FamilyTreeFeature() {
   if (loading) return <p className="p-6 text-gray-600">Loading your family tree…</p>;
   const pending = members.filter((m) => m.source === 'ai');
   return (
+    <>
+    <GedcomImport existing={members.length} onImported={() => void load()} />
     <FamilyTreeVisualizer
       familyMembers={members.filter((m) => m.source !== 'ai')}
       pendingMembers={pending}
@@ -46,6 +49,7 @@ export function FamilyTreeFeature() {
       onValidateMember={(m) => run(supabase.from('family_members').update({ source: 'validated' }).eq('id', m.id), 'Confirmed')}
       onRejectMember={(id) => run(supabase.from('family_members').delete().eq('id', id), 'Suggestion dismissed')}
     />
+    </>
   );
 }
 
