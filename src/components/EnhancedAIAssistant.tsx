@@ -65,10 +65,9 @@ export const EnhancedAIAssistant: React.FC = () => {
       role: 'assistant',
       content: `👋 Hello! I'm your AI assistant. I can help with:
 
-- Business automation strategies
-- Cultural heritage exploration
-- Technical questions and problem-solving
-- Creative projects and ideas
+- Questions to ask relatives
+- Writing up family stories
+- Where to look for records
 
 How can I assist you today?`,
       timestamp: new Date()
@@ -226,8 +225,8 @@ How can I assist you today?`,
             <Brain className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h2 className="font-bold text-gray-900">Genesis AI Assistant Pro</h2>
-            <p className="text-xs text-gray-500">Powered by Advanced AI</p>
+            <h2 className="font-bold text-gray-900">Family history assistant</h2>
+            <p className="text-xs text-gray-500">Answers can be wrong, so check facts</p>
           </div>
         </div>
         <div className="flex items-center space-x-2">

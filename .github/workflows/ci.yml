@@ -70,7 +70,8 @@ jobs:
           if [ "$passed" -ne "$expected" ]; then echo "Only $passed of $expected privacy and payment checks reported a pass"; exit 1; fi
 
   browser:
-    runs-on: ubuntu-latest
+    # Pinned: the installed Playwright cannot set up Chromium on newer Ubuntu images.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -50,7 +50,7 @@ export default function AccountBar() {
     <nav className="flex items-center justify-between gap-3 border-b bg-white px-4 py-2 text-sm" aria-label="Account">
       <div className="flex items-center gap-4">
         <Link to="/" className="font-semibold text-blue-700">Genesis Heritage Pro</Link>
-        <Link to="/dashboard" className="text-gray-700 hover:text-blue-700">Dashboard</Link>
+        <Link to="/dashboard" className="text-gray-700 hover:text-blue-700">My family</Link>
         <Link to="/pricing" className="text-gray-700 hover:text-blue-700">Plans</Link>
       </div>
       <div className="flex items-center gap-3">

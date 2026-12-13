@@ -5,11 +5,9 @@ import { motion } from 'framer-motion';
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
 import { ErrorBoundary } from '../lib/error-boundary';
-import GenesisHome from './GenesisHome';
+import PublicSite from './public/PublicSite';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Dashboard from './Dashboard';
-import EliteHackathonApp from './EliteHackathonApp';
-import GlobalIntelligenceDashboard from './GlobalIntelligenceDashboard';
 import { GlobalDataProvider } from '../lib/GlobalDataContext';
 import PricingPage from './PricingPage';
 import AccountBar from './AccountBar';
@@ -23,7 +21,7 @@ const SimpleAuth: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [authMode, setAuthMode] = useState<'signin' | 'signup' | 'reset'>('signin');
+  const [authMode, setAuthMode] = useState<'signin' | 'signup' | 'reset'>(window.location.pathname === '/signup' ? 'signup' : 'signin');
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -144,6 +142,7 @@ const SimpleAuth: React.FC = () => {
         <div className="text-center mb-8">
           <Brain className="w-16 h-16 text-blue-600 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-gray-900">Welcome to Genesis Heritage</h2>
+          <p className="text-xs"><a href="/" className="text-blue-600 underline">Back to home</a></p>
           <p className="text-gray-600">
             {authMode === 'signin' ? 'Sign in to your account' : authMode === 'signup' ? 'Create your account' : 'Reset your password'}
           </p>
@@ -259,7 +258,7 @@ const LoadingScreen = () => (
       <motion.div animate={{ rotate: 360 }} transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}>
         <Brain className="w-12 h-12 text-blue-600 mx-auto mb-4" />
       </motion.div>
-      <p className="text-gray-600 font-medium">Loading Genesis Heritage Pro...</p>
+      <p className="text-gray-600 font-medium">Loading Genesis Heritage...</p>
     </div>
   </div>
 );
@@ -268,7 +267,10 @@ export const MainApp: React.FC = () => {
   const { session, loading, passwordRecovery, finishPasswordRecovery } = useSession();
 
   if (loading) return <LoadingScreen />;
-  if (!session) return <SimpleAuth />;
+  if (!session) {
+    const path = window.location.pathname;
+    return path === '/login' || path === '/signup' ? <SimpleAuth /> : <PublicSite path={path} />;
+  }
   if (passwordRecovery) return <SetNewPassword onDone={finishPasswordRecovery} />;
 
   return (
@@ -277,12 +279,12 @@ export const MainApp: React.FC = () => {
         <Router>
           <AccountBar />
           <Routes>
-            <Route path="/" element={<GenesisHome />} />
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/privacy" element={<PublicSite path="/privacy" />} />
+            <Route path="/terms" element={<PublicSite path="/terms" />} />
             <Route path="/dashboard" element={<Dashboard onViewModeChange={() => {}} />} />
-            <Route path="/hackathon" element={<EliteHackathonApp />} />
-            <Route path="/intelligence" element={<GlobalIntelligenceDashboard />} />
             <Route path="/pricing" element={<PricingPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </Router>
       </ErrorBoundary>

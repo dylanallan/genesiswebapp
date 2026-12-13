@@ -16,10 +16,40 @@ test.beforeEach(async ({ page, context }) => {
   collectProblems(page, problems, () => current);
 });
 
-test('signed-out visitors see the sign-in form', async ({ browser }) => {
+test('signed-out visitors see the offer and can send a request', async ({ browser }) => {
   const page = await (await browser.newContext()).newPage();
   await installMockBackend(page, state);
+  await page.route((u) => u.pathname === '/', (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 200, body: 'ok' }) : route.fallback()));
   await page.goto('/');
+  await expect(page.getByRole('heading', { name: /keep your family/i })).toBeVisible();
+  await page.getByLabel('Your name').fill('Test Person');
+  await page.getByLabel('Email').fill('someone@example.com');
+  await page.getByLabel(/which family/i).fill('My grandmother');
+  // Before Netlify captures the form, the visitor must get an email link and no success message.
+  await page.getByRole('button', { name: 'Ask about a family booklet' }).click();
+  await expect(page.getByRole('link', { name: 'send this as an email' })).toHaveAttribute('href', /^mailto:.*someone%40example\.com/);
+  await expect(page.getByRole('status')).toContainText('not received it yet');
+  // Netlify strips the attribute once it captures the form.
+  await page.evaluate(() => document.querySelector('form[data-netlify]')?.removeAttribute('data-netlify'));
+  await page.getByLabel('Your name').fill('Test Person');
+  await page.getByLabel('Email').fill('someone@example.com');
+  await page.getByLabel(/which family/i).fill('My grandmother');
+  const [req] = await Promise.all([
+    page.waitForRequest((r) => r.method() === 'POST' && new URL(r.url()).pathname === '/'),
+    page.getByRole('button', { name: 'Ask about a family booklet' }).click(),
+  ]);
+  expect(req.postData()).toContain('form-name=booklet-request');
+  await expect(page.getByRole('status')).toContainText('have not been charged');
+  for (const [path, title] of [['/privacy', 'Privacy policy'], ['/terms', 'Terms of service']]) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  }
+});
+
+test('signed-out visitors can reach the sign-in form', async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  await installMockBackend(page, state);
+  await page.goto('/login');
   await expect(page.getByRole('heading', { name: /welcome to genesis heritage/i })).toBeVisible();
   await expect(page.getByLabel('Email')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toBeVisible();
@@ -28,7 +58,7 @@ test('signed-out visitors see the sign-in form', async ({ browser }) => {
 test('forgot password sends a reset email', async ({ browser }) => {
   const page = await (await browser.newContext()).newPage();
   await installMockBackend(page, state);
-  await page.goto('/');
+  await page.goto('/login');
   await page.getByRole('button', { name: 'Forgot password?' }).click();
   await expect(page.getByLabel('Password')).toHaveCount(0);
   await page.getByLabel('Email').fill('someone@example.com');
@@ -40,10 +70,12 @@ test('forgot password sends a reset email', async ({ browser }) => {
   await expect(page.getByText(/reset link is on its way/i)).toBeVisible();
 });
 
-test('signed-in user lands on home and sees their plan', async ({ page }) => {
+test('signed-in user lands on their family tools and sees their plan', async ({ page }) => {
   current = 'home';
   await page.goto('/');
-  await expect(page.getByRole('button', { name: /dashboard/i }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole('button', { name: 'Family Tree' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /hackathon|enterprise/i })).toHaveCount(0);
   await expect(page.getByText('Free', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Upgrade' })).toBeVisible();
 });
@@ -52,7 +84,7 @@ test('every dashboard feature opens without crashing', async ({ page }) => {
   test.setTimeout(10 * 60_000);
   current = 'dashboard';
   await page.goto('/dashboard');
-  const band = page.locator('div.overflow-x-auto').nth(1);
+  const band = page.locator('div.overflow-x-auto').first();
   await expect(band.locator('button').first()).toBeVisible();
   const names = (await band.locator('button').allInnerTexts()).map((t) => t.trim());
   console.log(`Found ${names.length} features`);
