@@ -25,6 +25,15 @@ test('signed-out visitors see the offer and can send a request', async ({ browse
   await page.getByLabel('Your name').fill('Test Person');
   await page.getByLabel('Email').fill('someone@example.com');
   await page.getByLabel(/which family/i).fill('My grandmother');
+  // Before Netlify captures the form, the visitor must get an email link and no success message.
+  await page.getByRole('button', { name: 'Ask about a family booklet' }).click();
+  await expect(page.getByRole('link', { name: 'send this as an email' })).toHaveAttribute('href', /^mailto:.*someone%40example\.com/);
+  await expect(page.getByRole('status')).toContainText('not received it yet');
+  // Netlify strips the attribute once it captures the form.
+  await page.evaluate(() => document.querySelector('form[data-netlify]')?.removeAttribute('data-netlify'));
+  await page.getByLabel('Your name').fill('Test Person');
+  await page.getByLabel('Email').fill('someone@example.com');
+  await page.getByLabel(/which family/i).fill('My grandmother');
   const [req] = await Promise.all([
     page.waitForRequest((r) => r.method() === 'POST' && new URL(r.url()).pathname === '/'),
     page.getByRole('button', { name: 'Ask about a family booklet' }).click(),

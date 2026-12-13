@@ -28,12 +28,21 @@ export function PublicFrame({ children }: { children: ReactNode }) {
 // Posted to Netlify Forms (the matching hidden form is in index.html).
 function RequestForm() {
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  const [draft, setDraft] = useState('');
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    // Netlify removes data-netlify from index.html once it captures the form. If it is still there, a POST
+    // would be thrown away, so hand the visitor a ready-made email and do not claim anything was received.
+    if (document.querySelector('form[name="booklet-request"][data-netlify]')) {
+      const body = `Name: ${data.get('name')}\nEmail: ${data.get('email')}\n\n${data.get('story')}`;
+      setDraft(`mailto:${BUSINESS.email}?subject=${encodeURIComponent('Family booklet request')}&body=${encodeURIComponent(body)}`);
+      return;
+    }
     setStatus('sending');
     const fields = new URLSearchParams();
-    new FormData(event.currentTarget).forEach((value, key) => fields.append(key, String(value)));
+    data.forEach((value, key) => fields.append(key, String(value)));
     try {
       const response = await fetch('/', {
         method: 'POST',
@@ -60,6 +69,11 @@ function RequestForm() {
       <button disabled={status === 'sending'} className="rounded-lg bg-stone-900 px-5 py-3 text-white disabled:opacity-60">
         {status === 'sending' ? 'Sending…' : 'Ask about a family booklet'}
       </button>
+      {draft && (
+        <p role="status" className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
+          One more step: <a className="font-semibold underline" href={draft}>send this as an email</a> to {BUSINESS.email}. We have not received it yet.
+        </p>
+      )}
       <p className="text-sm text-stone-600">No payment now. We use these details only to answer you.</p>
       {status === 'failed' && (
         <p role="alert" className="text-sm text-red-700">That did not send. Please email <a className="underline" href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> instead.</p>
