@@ -12,7 +12,7 @@ const MONTHLY_PRICE = import.meta.env.VITE_PRICE_MONTHLY_LABEL ?? '$19 / month';
 const YEARLY_PRICE = import.meta.env.VITE_PRICE_YEARLY_LABEL ?? '$190 / year';
 
 const FREE_FEATURES = [`${FREE_DAILY} AI messages per day`, 'Family tree & traditions library', 'Historical records search'];
-const PRO_FEATURES = ['Generous daily AI chat limits', 'Voice narration of family stories', 'Voice-story generation', 'Workflow & automation tools', 'Priority support'];
+const PRO_FEATURES = [`${Number(import.meta.env.VITE_PAID_DAILY_MESSAGES ?? 500)} AI messages per day`, 'Everything in Free'];
 
 export default function PricingPage() {
   const { subscription, subscriptionLoading, refreshSubscription } = useSession();

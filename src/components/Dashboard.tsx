@@ -185,7 +185,6 @@ import { MediaPlayer } from './MediaPlayer';
 import { MediaUploader } from './MediaUploader';
 import { MediaDemo } from './MediaDemo';
 import SettingsPanel from './Settings';
-import FamilySummary from './FamilySummary';
 import RecordsSearch from './RecordsSearch';
 import AdminPayments from './AdminPayments';
 import { SavedRecordsTableFeature, SEOFeature, FamilyTreeFeature, ROICalculatorFeature, MetricsFeature, VideoFeature, AudioFeature, MediaFeature, SummarizerFeature } from './features/FeatureAdapters';
@@ -794,45 +793,47 @@ const features = [
   }
 ];
 
+// What a family sees, in this order. Other screens in `features` are unfinished or unrelated and stay hidden.
+const FAMILY_FEATURES: [id: string, name: string][] = [
+  ['family-tree-viz', 'Family Tree'],
+  ['records-search', 'Historical Records'],
+  ['data-table', 'My Saved Records'],
+  ['cultural-stories', 'Stories'],
+  ['cultural-recipes', 'Recipes'],
+  ['traditions', 'Traditions'],
+  ['timeline-builder', 'Timeline'],
+  ['celebrations', 'Celebrations'],
+  ['family-contacts', 'Family Contacts'],
+  ['dna-insights', 'DNA File Summary'],
+  ['app-settings', 'Settings'],
+  ['admin-payments', 'Payments (admin)'],
+];
+
 export const Dashboard: React.FC<DashboardProps> = () => {
   const { session } = useSession();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [preferences] = useAtom(userPreferencesAtom);
-  const [activeFeature, setActiveFeature] = useState('records-search');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [activeFeature, setActiveFeature] = useState('family-tree-viz');
   
   const { colorScheme } = preferences;
 
-  const filteredFeatures = selectedCategory === 'all' 
-    ? features 
-    : features.filter(f => f.category === selectedCategory);
+  const visibleFeatures = FAMILY_FEATURES.flatMap(([id, name]) => {
+    const feature = features.find((f) => f.id === id);
+    return feature ? [{ ...feature, name }] : [];
+  });
 
   const activeEntry = (features.find(f => f.id === activeFeature) ?? features[0]) as (typeof features)[number] & { render?: (close: () => void) => React.ReactNode };
   const ActiveComponent = activeEntry.component as React.ComponentType;
-  const closeFeature = () => setActiveFeature('records-search');
+  const closeFeature = () => setActiveFeature('family-tree-viz');
 
   // Pop-up features close with the Escape key, as people expect.
   useEffect(() => {
     if (!activeEntry.render) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setActiveFeature('records-search'); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setActiveFeature('family-tree-viz'); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [activeEntry]);
-
-  const categories = [
-    { id: 'all', name: 'All Features', icon: Plus },
-    { id: 'core', name: 'Core System', icon: Home },
-    { id: 'heritage', name: 'Heritage Tools', icon: Globe },
-    { id: 'business', name: 'Business Tools', icon: Zap },
-    { id: 'media', name: 'Media & Content', icon: Camera },
-    { id: 'analytics', name: 'Analytics & Monitoring', icon: BarChart3 },
-    { id: 'user', name: 'User Management', icon: Users },
-    { id: 'ai', name: 'AI & Context', icon: Brain },
-    { id: 'timeline', name: 'Timeline & Organization', icon: Clock },
-    { id: 'hackathon', name: 'Hackathon Features', icon: Rocket },
-    { id: 'tools', name: 'Additional Tools', icon: Settings }
-  ];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-genesis-50 via-white to-spiritual-50">
@@ -850,7 +851,7 @@ export const Dashboard: React.FC<DashboardProps> = () => {
                 </h1>
               </div>
               <p className="text-sm hidden sm:block text-gray-600">
-                Automate your business and unlock your roots
+                Your family, kept in one place
               </p>
             </div>
 
@@ -868,38 +869,11 @@ export const Dashboard: React.FC<DashboardProps> = () => {
         </div>
       </nav>
 
-      {/* Category Filter */}
-      <div className="bg-gray-50 border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center space-x-1 py-3 overflow-x-auto scrollbar-hide">
-            {categories.map(category => {
-              const Icon = category.icon;
-              return (
-                <motion.button
-                  key={category.id}
-                  onClick={() => setSelectedCategory(category.id)}
-                  className={`relative flex items-center space-x-2 px-4 py-2 rounded-lg transition-all duration-200 whitespace-nowrap ${
-                    selectedCategory === category.id
-                      ? 'bg-white text-genesis-700 shadow-sm border border-gray-200'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-white/50'
-                  }`}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  <Icon className={`w-4 h-4 ${selectedCategory === category.id ? 'text-genesis-600' : ''}`} />
-                  <span className="text-sm font-medium">{category.name}</span>
-                </motion.button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
       {/* Feature Navigation */}
       <div className="bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center space-x-1 py-3 overflow-x-auto scrollbar-hide">
-            {filteredFeatures.map(feature => {
+            {visibleFeatures.map(feature => {
               const Icon = feature.icon;
               return (
                 <motion.button
@@ -935,7 +909,6 @@ export const Dashboard: React.FC<DashboardProps> = () => {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
-            <FamilySummary />
             {/* key resets the boundary when you switch features, so one failure never blanks the rest */}
             <ErrorBoundary key={activeFeature}>
               {activeEntry.render ? activeEntry.render(closeFeature) : typeof ActiveComponent === 'function' ? <ActiveComponent /> : (
@@ -955,47 +928,6 @@ export const Dashboard: React.FC<DashboardProps> = () => {
         </div>
       </main>
 
-      {/* Enhanced Floating Action Button */}
-      <div className="fixed bottom-6 right-6 z-50">
-        <div className="relative group">
-          <motion.button 
-            className="w-14 h-14 bg-gradient-to-r from-genesis-500 to-spiritual-500 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <Plus className="w-6 h-6" />
-          </motion.button>
-          
-          <div className="absolute bottom-16 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none group-hover:pointer-events-auto">
-            <div className="bg-white rounded-lg shadow-xl border border-gray-200 p-4 w-64">
-              <h3 className="font-semibold text-gray-900 mb-2">Enhanced AI Features</h3>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  <span>Semantic Search</span>
-                  <div className="flex items-center space-x-1">
-                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                    <span className="text-green-600">Active</span>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span>Context Awareness</span>
-                  <div className="flex items-center space-x-1">
-                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                    <span className="text-green-600">Active</span>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span>Multi-model Routing</span>
-                  <div className="flex items-center space-x-1">
-                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                    <span className="text-green-600">Active</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 };
