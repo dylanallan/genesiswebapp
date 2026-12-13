@@ -367,6 +367,16 @@ export const FamilyTreeVisualizer: React.FC<FamilyTreeVisualizerProps> = ({
                     )}
                   </div>
                   
+                  {([['Parents', member.parentIds], ['Partners', member.spouseIds], ['Children', member.childrenIds]] as const).map(([label, ids]) => {
+                    const names = familyMembers.filter(m => ids?.includes(m.id)).map(m => m.name);
+                    return names.length > 0 && (
+                      <div key={label} className="mb-3">
+                        <p className="text-xs text-gray-500">{label}</p>
+                        <p className="text-sm text-gray-700">{names.join(', ')}</p>
+                      </div>
+                    );
+                  })}
+
                   {member.notes && (
                     <div className="mb-3">
                       <p className="text-xs text-gray-500">Notes</p>
@@ -375,7 +385,6 @@ export const FamilyTreeVisualizer: React.FC<FamilyTreeVisualizerProps> = ({
                   )}
                   
                   <div className="flex items-center justify-between text-xs text-gray-500">
-                    <span>Added: {new Date().toLocaleDateString()}</span>
                     <span>Confidence: {Math.round(member.confidence * 100)}%</span>
                   </div>
                 </motion.div>
